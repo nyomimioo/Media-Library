@@ -3,11 +3,15 @@
 namespace App\Controllers;
 
 use App\Services\UserService;
+use App\Validation\Validator;
+use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\LoginRequest;
 
 class AuthController extends BaseController
 {
     public function __construct(
-        private UserService $userService
+        private UserService $userService,
+        private Validator $validator
     ) {}
 
     /*
@@ -18,15 +22,15 @@ class AuthController extends BaseController
     public function showRegister(): void
     {
         $this->view('auth/register', [
-            'pageTitle' => 'Register',
-            'section'   => 'register',
+            'pageTitle'  => 'Register',
+            'section'    => 'register',
             'hideSearch' => true
         ]);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | HANDLE REGISTER
+    | REGISTER USER
     |--------------------------------------------------------------------------
     */
     public function register(): void
@@ -37,23 +41,29 @@ class AuthController extends BaseController
             'password' => trim($_POST['password'] ?? '')
         ];
 
-        if (in_array('', $data, true)) {
-            $this->setError('All fields are required.');
+        $validation = $this->validator->validate($data, RegisterRequest::rules());
+
+        if (!($validation['success'] ?? false)) {
+            $_SESSION['errors'] = $validation['errors'] ?? [];
+            $_SESSION['old'] = $data;
+
             $this->redirect('register');
+            return;
         }
 
-        $success = $this->userService->register(
-            $data['username'],
-            $data['email'],
-            $data['password']
-        );
+        $result = $this->userService->register($data);
 
-        if (!$success) {
-            $this->setError('Email already exists.');
+        if (!$result['success']) {
+            $_SESSION['errors'] = $result['errors'] ?? [];
+            $_SESSION['old'] = $data;
+
             $this->redirect('register');
+            return;
         }
 
-        $this->setSuccess('Registration successful. Please login.');
+        unset($_SESSION['errors'], $_SESSION['old']);
+        $_SESSION['success'] = $result['message'];
+
         $this->redirect('login');
     }
 
@@ -65,38 +75,52 @@ class AuthController extends BaseController
     public function showLogin(): void
     {
         $this->view('auth/login', [
-            'pageTitle' => 'Login',
-            'section'   => 'login',
+            'pageTitle'  => 'Login',
+            'section'    => 'login',
             'hideSearch' => true
         ]);
     }
 
     /*
     |--------------------------------------------------------------------------
-    | HANDLE LOGIN
+    | LOGIN USER
     |--------------------------------------------------------------------------
     */
     public function login(): void
     {
-        $email    = trim($_POST['email'] ?? '');
-        $password = trim($_POST['password'] ?? '');
+        $data = [
+            'email'    => trim($_POST['email'] ?? ''),
+            'password' => trim($_POST['password'] ?? '')
+        ];
 
-        if (!$email || !$password) {
-            $this->setError('Email and password are required.');
+        $validation = $this->validator->validate($data, LoginRequest::rules());
+
+        if (!($validation['success'] ?? false)) {
+            $_SESSION['errors'] = $validation['errors'] ?? [];
+            $_SESSION['old'] = $data;
+
             $this->redirect('login');
+            return;
         }
 
-        $user = $this->userService->login($email, $password);
+        $result = $this->userService->login($data);
 
-        if (!$user) {
-            $this->setError('Invalid email or password.');
+        if (!$result['success']) {
+            $_SESSION['errors'] = $result['errors'] ?? [];
+            $_SESSION['old'] = $data;
+
             $this->redirect('login');
+            return;
         }
+
+        $user = $result['user'];
 
         session_regenerate_id(true);
 
-        $_SESSION['user_id']  = $user->user_id;
-        $_SESSION['username'] = $user->username;
+       $_SESSION['user_id']  = $user->getUserId();
+$_SESSION['username'] = $user->getUsername();
+
+        unset($_SESSION['errors'], $_SESSION['old']);
 
         $this->redirect('home');
     }
@@ -111,7 +135,6 @@ class AuthController extends BaseController
         $_SESSION = [];
 
         if (ini_get('session.use_cookies')) {
-
             $params = session_get_cookie_params();
 
             setcookie(

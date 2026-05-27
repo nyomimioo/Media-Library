@@ -11,26 +11,17 @@ abstract class BaseController
     /**
      * Render a view file
      */
-    protected function view(
-        string $path,
-        array $data = []
-    ): void {
+    protected function view(string $path, array $data = []): void
+{
+    extract($data);
+    require BASE_PATH . '/view/' . $path . '.php';
+}
 
-        extract($data);
-
-        require BASE_PATH . '/view/' . $path . '.php';
-    }
-
-    /**
-     * Redirect helper
-     */
-    protected function redirect(
-        string $url
-    ): void {
-
-        header("Location: $url");
-        exit;
-    }
+protected function redirect(string $page): void
+{
+    header("Location: ?page=" . $page);
+    exit;
+}
 
     /**
      * JSON response helper (for APIs)
@@ -89,12 +80,15 @@ abstract class BaseController
     {
         if (!$this->isLoggedIn()) {
 
-            $_SESSION['error'] =
-                'Please login first!';
+            $_SESSION['error'] = 'Please login first!';
 
-            $this->redirect(
-                'index.php?page=login'
-            );
+            $this->redirect('login');
         }
     }
+    protected function setError(string $message): void
+{
+    $_SESSION['errors'] = [
+        'general' => $message
+    ];
+}
 }

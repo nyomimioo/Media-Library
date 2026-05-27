@@ -1,7 +1,6 @@
 <?php
 
 use Dotenv\Dotenv;
-
 use App\Core\Database;
 
 use App\Repositories\CatalogRepository;
@@ -17,14 +16,7 @@ use App\Controllers\DetailsController;
 use App\Controllers\SuggestController;
 use App\Controllers\AuthController;
 
-use App\Controllers\Api\CatalogApiController;
-use App\Controllers\Api\DetailsApiController;
-use App\Controllers\Api\SuggestApiController;
-
-
-use App\Controllers\Api\UserApiController;
-
-
+use App\Validation\Validator;
 
 /*
 |--------------------------------------------------------------------------
@@ -34,11 +26,10 @@ use App\Controllers\Api\UserApiController;
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
-ini_set('html_errors', 1);
 
 /*
 |--------------------------------------------------------------------------
-| SESSION START (CRITICAL)
+| SESSION
 |--------------------------------------------------------------------------
 */
 session_start();
@@ -56,7 +47,7 @@ require_once BASE_PATH . '/inc/CustomPath.php';
 
 /*
 |--------------------------------------------------------------------------
-| ENVIRONMENT
+| ENV
 |--------------------------------------------------------------------------
 */
 $dotenv = Dotenv::createImmutable(BASE_PATH);
@@ -64,7 +55,7 @@ $dotenv->load();
 
 /*
 |--------------------------------------------------------------------------
-| DATABASE
+| DB
 |--------------------------------------------------------------------------
 */
 $db = Database::getConnection();
@@ -85,27 +76,36 @@ $userRepo    = new UserRepository($db);
 */
 $catalogService = new CatalogService($catalogRepo);
 $formatService  = new FormatService($formatRepo);
-$userService    = new UserService($userRepo);
 
 /*
 |--------------------------------------------------------------------------
-| CONTROLLERS (CREATE ONCE ONLY)
+| VALIDATOR (FIXED)
+|--------------------------------------------------------------------------
+*/
+$validator = new Validator();
+
+/*
+|--------------------------------------------------------------------------
+| USER SERVICE
+|--------------------------------------------------------------------------
+*/
+$userService = new UserService(
+    $userRepo,
+    $validator
+);
+
+/*
+|--------------------------------------------------------------------------
+| CONTROLLERS
 |--------------------------------------------------------------------------
 */
 $catalogController = new CatalogController($catalogService);
 $detailsController = new DetailsController($catalogService);
 $suggestController = new SuggestController($formatService);
-$authController    = new AuthController($userService);
 
-
-/*
-|--------------------------------------------------------------------------
-| API CONTROLLERS
-|--------------------------------------------------------------------------
-*/
-$userApiController = new UserApiController(
+$authController = new AuthController(
     $userService,
-    $userRepo
+    $validator
 );
 
 /*
@@ -117,11 +117,6 @@ $page = $_GET['page'] ?? 'home';
 
 switch ($page) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | WEB ROUTES
-    |--------------------------------------------------------------------------
-    */
     case 'home':
         $catalogController->home();
         break;
@@ -138,11 +133,6 @@ switch ($page) {
         $suggestController->index();
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | AUTH ROUTES
-    |--------------------------------------------------------------------------
-    */
     case 'register':
         $authController->showRegister();
         break;
@@ -163,59 +153,6 @@ switch ($page) {
         $authController->logout();
         break;
 
-    /*
-    |--------------------------------------------------------------------------
-    | API ROUTES
-    |--------------------------------------------------------------------------
-    */
-    case 'api-catalog':
-        $controller = new CatalogApiController($catalogService);
-        $controller->index();
-        break;
-
-    case 'api-details':
-        $controller = new DetailsApiController($catalogService);
-        $controller->show();
-        break;
-
-    case 'api-suggest':
-        $controller = new SuggestApiController($formatService);
-        $controller->store();
-        break;
-
-    /*
-|--------------------------------------------------------------------------
-| USER API ROUTES
-|--------------------------------------------------------------------------
-*/
-
-    case 'api-users':
-        $userApiController->index();
-        break;
-
-    case 'api-user':
-        $id = (int) ($_GET['id'] ?? 0);
-
-        $userApiController->show($id);
-        break;
-
-    case 'api-register':
-        $userApiController->store();
-        break;
-
-    case 'api-login':
-        $userApiController->login();
-        break;
-
-    case 'api-logout':
-        $userApiController->logout();
-        break;
-
-    /*
-    |--------------------------------------------------------------------------
-    | DEFAULT ROUTE
-    |--------------------------------------------------------------------------
-    */
     default:
         $catalogController->home();
         break;

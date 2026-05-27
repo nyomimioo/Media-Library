@@ -28,9 +28,9 @@
 }
 
 .auth-error {
-    background: #fdeaea;
-    color: #b42318;
-    border: 1px solid #f5c2c7;
+    /* background: #fdeaea; */
+    color: red;
+    /* border: 1px solid #f5c2c7; */
 }
 
 .auth-group {
@@ -90,3 +90,14 @@
 .auth-footer a:hover {
     text-decoration: underline;
 }
+
+.error-text {
+    color: red;
+    font-size: 14px;
+}
+
+/*
+.auth-error {
+    color: red;
+    font-size: 14px;
+} */

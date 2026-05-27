@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Http\Requests;
+
+class RegisterRequest
+{
+    public static function rules(): array
+    {
+        return [
+
+            'username' => [
+                'required',
+                'min:3',
+                'max:50'
+            ],
+
+            'email' => [
+                'required',
+                'email'
+            ],
+
+            'password' => [
+                'required',
+                'min:8'
+            ]
+        ];
+    }
+}

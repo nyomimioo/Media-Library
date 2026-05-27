@@ -11,5 +11,18 @@ interface BaseInterface
 
     public function getById(
         int $id
-    ): mixed;
+    ): ?array;
+
+    public function create(
+        array $data
+    ): bool;
+
+    public function update(
+        int $id,
+        array $data
+    ): bool;
+
+    public function delete(
+        int $id
+    ): bool;
 }

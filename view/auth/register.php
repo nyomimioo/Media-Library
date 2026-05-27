@@ -4,21 +4,22 @@ $pageTitle = 'Register';
 $section = 'register';
 $hideSearch = true;
 
-require BASE_PATH . '/view/Layout/header.php';
+require BASE_PATH . '/view/layout/header.php';
+
+$errors = $_SESSION['errors'] ?? [];
+$old    = $_SESSION['old'] ?? [];
 
 ?>
 
 <link rel="stylesheet" href="<?= BASE_URL ?>/css/register.css">
 
 <div class="section page">
-
     <div class="wrapper">
 
         <div class="auth-container">
 
             <h2>Register</h2>
 
-            <!-- SUCCESS MESSAGE -->
             <?php if (!empty($_SESSION['success'])): ?>
                 <div class="auth-message auth-success">
                     <?= $_SESSION['success']; ?>
@@ -26,66 +27,83 @@ require BASE_PATH . '/view/Layout/header.php';
                 <?php unset($_SESSION['success']); ?>
             <?php endif; ?>
 
-            <!-- ERROR MESSAGE -->
-            <?php if (!empty($_SESSION['error'])): ?>
+            <?php if (!empty($errors)): ?>
                 <div class="auth-message auth-error">
-                    <?= $_SESSION['error']; ?>
+                    <?= is_array($errors['general'] ?? null)
+                        ? implode('<br>', $errors['general'])
+                        : ($errors['general'] ?? 'Please fix errors') ?>
                 </div>
-                <?php unset($_SESSION['error']); ?>
             <?php endif; ?>
 
-            <form
-                method="POST"
-                action="<?= BASE_URL ?>/Public/index.php?page=register-submit">
+            <form method="POST" action="?page=register-submit">
 
-                <!-- USERNAME -->
                 <div class="auth-group">
-                    <label for="username">Username</label>
-                    <input
-                        type="text"
+                    <label>Username</label>
+
+                    <input type="text"
                         name="username"
-                        id="username"
-                        placeholder="Enter your username"
-                        required>
+                        value="<?=
+                                htmlspecialchars(
+                                    is_array($old['username'] ?? null)
+                                        ? ''
+                                        : ($old['username'] ?? '')
+                                )
+                                ?>">
+
+                    <small class="error-text">
+                        <?= is_array($errors['username'] ?? null)
+                            ? implode('<br>', $errors['username'])
+                            : ($errors['username'] ?? '') ?>
+                    </small>
                 </div>
 
-                <!-- EMAIL -->
                 <div class="auth-group">
-                    <label for="email">Email Address</label>
-                    <input
-                        type="email"
+                    <label>Email</label>
+
+                    <input type="email"
                         name="email"
-                        id="email"
-                        placeholder="Enter your email"
-                        required>
+                        value="<?=
+                                htmlspecialchars(
+                                    is_array($old['email'] ?? null)
+                                        ? ''
+                                        : ($old['email'] ?? '')
+                                )
+                                ?>">
+
+                    <small class="error-text">
+                        <?= is_array($errors['email'] ?? null)
+                            ? implode('<br>', $errors['email'])
+                            : ($errors['email'] ?? '') ?>
+                    </small>
                 </div>
 
-                <!-- PASSWORD -->
                 <div class="auth-group">
-                    <label for="password">Password</label>
-                    <input
-                        type="password"
-                        name="password"
-                        id="password"
-                        placeholder="Enter your password"
-                        required>
+                    <label>Password</label>
+
+                    <input type="password" name="password">
+
+                    <small class="error-text">
+                        <?= is_array($errors['password'] ?? null)
+                            ? implode('<br>', $errors['password'])
+                            : ($errors['password'] ?? '') ?>
+                    </small>
                 </div>
 
-                <!-- SUBMIT -->
-                <button type="submit" class="auth-button">Register</button>
+                <button class="auth-button">Register</button>
 
             </form>
 
-            <!-- LOGIN LINK -->
             <div class="auth-footer">
                 Already have an account?
-                <a href="<?= BASE_URL ?>/Public/index.php?page=login">Login here</a>
+                <a href="?page=login">Login here</a>
             </div>
 
         </div>
 
     </div>
-
 </div>
 
-<?php require BASE_PATH . '/view/Layout/footer.php'; ?>
+<?php
+unset($_SESSION['errors'], $_SESSION['old']);
+require BASE_PATH . '/view/layout/footer.php';
+?>

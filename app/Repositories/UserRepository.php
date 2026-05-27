@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Repositories;
 
-use PDO;
 use App\Models\User;
 use App\Interfaces\UserRepositoryInterface;
 
@@ -12,159 +11,37 @@ class UserRepository
 extends BaseRepository
 implements UserRepositoryInterface
 {
-    public function getAll(
-        ?int $limit = 10,
-        int $offset = 0
-    ): array {
+    protected string $table = 'users';
 
-        $stmt = $this->db->prepare(
-            "CALL sp_get_users(
-                :limit,
-                :offset
-            )"
-        );
+    protected string $primaryKey = 'user_id';
 
-        $stmt->bindValue(
-            ':limit',
-            $limit,
-            PDO::PARAM_INT
-        );
+    protected array $columns = [
+        'user_id',
+        'username',
+        'email',
+        'password'
+    ];
 
-        $stmt->bindValue(
-            ':offset',
-            $offset,
-            PDO::PARAM_INT
-        );
-
-        $stmt->execute();
-
-        $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $stmt->closeCursor();
-
-        return $users;
-    }
-
-    public function getById(
-        int $id
-    ): ?User {
-
-        $stmt = $this->db->prepare(
-            "CALL sp_get_user_by_id(
-                :id
-            )"
-        );
-
-        $stmt->bindValue(
-            ':id',
-            $id,
-            PDO::PARAM_INT
-        );
-
-        $stmt->execute();
-
-        $data = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        $stmt->closeCursor();
-
-        if (!$data) {
-            return null;
-        }
-
-        return $this->mapUser($data);
-    }
-
-    public function create(
-        User $user
-    ): bool {
-
-        $stmt = $this->db->prepare(
-            "CALL sp_create_user(
-                :username,
-                :email,
-                :password
-            )"
-        );
-
-        $result = $stmt->execute([
-            ':username' => $user->username,
-            ':email' => $user->email,
-            ':password' => $user->password
-        ]);
-
-        $stmt->closeCursor();
-
-        return $result;
-    }
-
-    public function update(
-        int $id,
-        User $user
-    ): bool {
-
-        $stmt = $this->db->prepare(
-            "CALL sp_update_user(
-                :id,
-                :username,
-                :email
-            )"
-        );
-
-        $result = $stmt->execute([
-            ':id' => $id,
-            ':username' => $user->username,
-            ':email' => $user->email
-        ]);
-
-        $stmt->closeCursor();
-
-        return $result;
-    }
-
-    public function delete(
-        int $id
-    ): bool {
-
-        $stmt = $this->db->prepare(
-            "CALL sp_delete_user(
-                :id
-            )"
-        );
-
-        $stmt->bindValue(
-            ':id',
-            $id,
-            PDO::PARAM_INT
-        );
-
-        $result = $stmt->execute();
-
-        $stmt->closeCursor();
-
-        return $result;
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | FIND USER BY EMAIL
+    |--------------------------------------------------------------------------
+    */
 
     public function findByEmail(
         string $email
     ): ?User {
 
-        $stmt = $this->db->prepare(
-            "CALL sp_get_user_by_email(
-                :email
-            )"
-        );
+        $sql = "
+            SELECT {$this->getColumnList()}
+            FROM {$this->table}
+            WHERE email = :email
+            LIMIT 1
+        ";
 
-        $stmt->bindValue(
-            ':email',
-            $email,
-            PDO::PARAM_STR
-        );
-
-        $stmt->execute();
-
-        $data = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        $stmt->closeCursor();
+        $data = $this->fetchOne($sql, [
+            ':email' => $email
+        ]);
 
         if (!$data) {
             return null;
@@ -173,17 +50,19 @@ implements UserRepositoryInterface
         return $this->mapUser($data);
     }
 
-    private function mapUser(
-        array $data
-    ): User {
+    /*
+    |--------------------------------------------------------------------------
+    | MAP USER
+    |--------------------------------------------------------------------------
+    */
 
-        $user = new User();
-
-        $user->user_id = (int) $data['user_id'];
-        $user->username = $data['username'];
-        $user->email = $data['email'];
-        $user->password = $data['password'];
-
-        return $user;
-    }
+   public function mapUser(array $data): User
+{
+    return new User(
+        (int) $data['user_id'],
+        $data['username'],
+        $data['email'],
+        $data['password']
+    );
+}
 }

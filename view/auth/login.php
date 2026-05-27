@@ -4,103 +4,87 @@ $pageTitle = 'Login';
 $section = 'login';
 $hideSearch = true;
 
-require BASE_PATH . '/view/Layout/header.php';
+require BASE_PATH . '/view/layout/header.php';
+
+$errors = $_SESSION['errors'] ?? [];
+$old    = $_SESSION['old'] ?? [];
 
 ?>
 
 <link rel="stylesheet" href="<?= BASE_URL ?>/css/register.css">
 
-
 <div class="section page">
-
     <div class="wrapper">
 
         <div class="auth-container">
 
             <h2>Login</h2>
 
-            <!-- SUCCESS MESSAGE -->
             <?php if (!empty($_SESSION['success'])): ?>
-
                 <div class="auth-message auth-success">
                     <?= $_SESSION['success']; ?>
                 </div>
-
                 <?php unset($_SESSION['success']); ?>
-
             <?php endif; ?>
 
-            <!-- ERROR MESSAGE -->
-            <?php if (!empty($_SESSION['error'])): ?>
-
+            <?php if (!empty($errors['general'])): ?>
                 <div class="auth-message auth-error">
-                    <?= $_SESSION['error']; ?>
+                    <?= is_array($errors['general']) ? implode('<br>', $errors['general']) : $errors['general'] ?>
                 </div>
-
-                <?php unset($_SESSION['error']); ?>
-
             <?php endif; ?>
 
-            <form
-                method="POST"
-                action="<?= BASE_URL ?>/Public/index.php?page=login-submit">
+            <form method="POST" action="<?= BASE_URL ?>/Public/index.php?page=login-submit">
 
-                <!-- EMAIL -->
                 <div class="auth-group">
+                    <label>Email Address</label>
 
-                    <label for="email">
-                        Email Address
-                    </label>
-
-                    <input
-                        type="email"
+                    <input type="email"
                         name="email"
-                        id="email"
-                        placeholder="Enter your email"
-                        required>
+                        value="<?=
+                            htmlspecialchars(
+                                is_array($old['email'] ?? null)
+                                    ? ''
+                                    : ($old['email'] ?? '')
+                            )
+                        ?>"
+                        class="<?= !empty($errors['email']) ? 'input-error' : '' ?>">
 
+                    <small class="error-text">
+                        <?= is_array($errors['email'] ?? null)
+                            ? implode('<br>', $errors['email'])
+                            : ($errors['email'] ?? '') ?>
+                    </small>
                 </div>
 
-                <!-- PASSWORD -->
                 <div class="auth-group">
+                    <label>Password</label>
 
-                    <label for="password">
-                        Password
-                    </label>
-
-                    <input
-                        type="password"
+                    <input type="password"
                         name="password"
-                        id="password"
-                        placeholder="Enter your password"
-                        required>
+                        class="<?= !empty($errors['password']) ? 'input-error' : '' ?>">
 
+                    <small class="error-text">
+                        <?= is_array($errors['password'] ?? null)
+                            ? implode('<br>', $errors['password'])
+                            : ($errors['password'] ?? '') ?>
+                    </small>
                 </div>
 
-                <!-- SUBMIT -->
-                <button
-                    type="submit"
-                    class="auth-button">
-                    Login
-                </button>
+                <button class="auth-button">Login</button>
 
             </form>
 
-            <!-- REGISTER LINK -->
             <div class="auth-footer">
-
                 Don't have an account?
-
-                <a href="<?= BASE_URL ?>/Public/index.php?page=register">
-                    Register here
-                </a>
-
+                <a href="?page=register">Register here</a>
             </div>
 
         </div>
 
     </div>
-
 </div>
 
-<?php require BASE_PATH . '/view/Layout/footer.php'; ?>
+<?php
+unset($_SESSION['errors'], $_SESSION['old']);
+require BASE_PATH . '/view/layout/footer.php';
+?>

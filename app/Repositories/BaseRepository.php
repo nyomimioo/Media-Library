@@ -20,18 +20,16 @@ class BaseRepository implements BaseInterface
         $this->db = $db;
     }
 
-    // =====================================
-    // BUILD COLUMN LIST
-    // =====================================
-
     protected function getColumnList(): string
     {
         return implode(', ', $this->columns);
     }
 
-    // =====================================
-    // GET ALL
-    // =====================================
+    /*
+    |--------------------------------------------------------------------------
+    | GET ALL
+    |--------------------------------------------------------------------------
+    */
 
     public function getAll(
         ?int $limit = null,
@@ -46,7 +44,6 @@ class BaseRepository implements BaseInterface
         ";
 
         if ($limit !== null) {
-
             $sql .= "
                 LIMIT :limit
                 OFFSET :offset
@@ -75,13 +72,15 @@ class BaseRepository implements BaseInterface
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // =====================================
-    // GET BY ID
-    // =====================================
+    /*
+    |--------------------------------------------------------------------------
+    | GET BY ID
+    |--------------------------------------------------------------------------
+    */
 
     public function getById(
         int $id
-    ): mixed {
+    ): ?array {
 
         $columns = $this->getColumnList();
 
@@ -92,12 +91,151 @@ class BaseRepository implements BaseInterface
             LIMIT 1
         ";
 
-        $stmt = $this->db->prepare($sql);
-
-        $stmt->execute([
+        return $this->fetchOne($sql, [
             ':id' => $id
         ]);
+    }
 
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE
+    |--------------------------------------------------------------------------
+    */
+
+    public function create(
+        array $data
+    ): bool {
+
+        $fields = array_keys($data);
+
+        $columns = implode(', ', $fields);
+
+        $placeholders = implode(
+            ', ',
+            array_map(
+                fn($field) => ':' . $field,
+                $fields
+            )
+        );
+
+        $sql = "
+        INSERT INTO {$this->table}
+        ({$columns})
+        VALUES ({$placeholders})
+    ";
+
+        return $this->execute($sql, $data);
+    }
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE
+    |--------------------------------------------------------------------------
+    */
+
+    public function update(
+        int $id,
+        array $data
+    ): bool {
+
+        $fields = array_keys((array) $data);
+
+        $setClause = implode(
+            ', ',
+            array_map(
+                fn($field) => "{$field} = :{$field}",
+                $fields
+            )
+        );
+
+        $sql = "
+            UPDATE {$this->table}
+            SET {$setClause}
+            WHERE {$this->primaryKey} = :id
+        ";
+
+        $params = (array) $data;
+        $params['id'] = $id;
+
+        return $this->execute($sql, $params);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | DELETE
+    |--------------------------------------------------------------------------
+    */
+
+    public function delete(
+        int $id
+    ): bool {
+
+        $sql = "
+            DELETE FROM {$this->table}
+            WHERE {$this->primaryKey} = :id
+        ";
+
+        return $this->execute($sql, [
+            ':id' => $id
+        ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | HELPERS
+    |--------------------------------------------------------------------------
+    */
+
+    protected function query(
+        string $sql,
+        array $params = []
+    ): \PDOStatement {
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute($params);
+
+        return $stmt;
+    }
+
+    protected function fetchOne(
+        string $sql,
+        array $params = []
+    ): ?array {
+
+        $stmt = $this->query($sql, $params);
+
+        $result = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        $stmt->closeCursor();
+
+        return $result ?: null;
+    }
+
+    protected function fetchAll(
+        string $sql,
+        array $params = []
+    ): array {
+
+        $stmt = $this->query($sql, $params);
+
+        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmt->closeCursor();
+
+        return $results;
+    }
+
+    protected function execute(
+        string $sql,
+        array $params = []
+    ): bool {
+
+        $stmt = $this->db->prepare($sql);
+
+        $success = $stmt->execute($params);
+
+        $stmt->closeCursor();
+
+        return $success;
     }
 }
